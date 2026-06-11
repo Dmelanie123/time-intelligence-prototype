@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Toggl 2.0 — Smart Project Setup (Prototype)</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #EEEAFB; display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 14px; }
+
+.app { width: 1140px; height: 700px; background: white; border-radius: 16px; box-shadow: 0 12px 48px rgba(30,27,75,.18); display: flex; overflow: hidden; position: relative; }
+
+/* SIDEBAR */
+.sidebar { width: 188px; background: #1E1B4B; flex-shrink: 0; display: flex; flex-direction: column; padding: 16px 0; }
+.sidebar-logo { padding: 0 16px 18px; display: flex; align-items: center; gap: 8px; }
+.logo-dot { width: 28px; height: 28px; background: #7C3AED; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: white; }
+.logo-name { color: white; font-size: 14px; font-weight: 600; }
+.nav-label { padding: 10px 16px 4px; font-size: 10px; color: #5B4FA8; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.nav-item { display: flex; align-items: center; gap: 10px; padding: 7px 16px; cursor: pointer; color: #B9AEF4; font-size: 13px; }
+.nav-item:hover { background: rgba(255,255,255,.05); }
+.nav-item.active { background: #322B7A; color: white; }
+.nav-item svg { width: 15px; height: 15px; flex-shrink: 0; }
+.proto-note { margin-top: auto; padding: 10px 14px; font-size: 10px; color: #5B4FA8; line-height: 1.5; }
+
+/* MAIN */
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative; min-width: 0; }
+.timer-bar { padding: 14px 20px 12px; border-bottom: 1px solid #F1EEFC; flex-shrink: 0; }
+.timer-row { display: flex; align-items: center; gap: 10px; }
+.desc-input { flex: 1; border: 1.5px solid #7C3AED; border-radius: 10px; padding: 10px 14px; font-size: 14px; color: #1E1B4B; outline: none; font-family: inherit; min-width: 0; }
+.desc-input::placeholder { color: #A8A3BD; }
+.desc-input:focus { box-shadow: 0 0 0 3px rgba(124,58,237,.12); }
+.proj-wrap { position: relative; flex-shrink: 0; }
+.chip { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 20px; font-size: 12px; cursor: pointer; border: 1px solid #E8E5F5; color: #8B86A3; background: white; white-space: nowrap; font-family: inherit; }
+.chip:hover { border-color: #C4B5FD; }
+.chip.has-proj { border-color: #7C3AED; color: #7C3AED; background: #F3EFFE; font-weight: 500; }
+.chip-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.chip-caret { font-size: 9px; color: currentColor; opacity: .6; }
+.proj-menu { position: absolute; top: calc(100% + 6px); right: 0; width: 230px; background: white; border: 1px solid #E8E5F5; border-radius: 12px; box-shadow: 0 8px 28px rgba(30,27,75,.16); z-index: 60; overflow: hidden; display: none; }
+.proj-menu.open { display: block; }
+.pm-item { display: flex; align-items: center; gap: 8px; padding: 9px 13px; font-size: 13px; color: #1E1B4B; cursor: pointer; }
+.pm-item:hover { background: #FAF9FE; }
+.pm-item.muted { color: #8B86A3; }
+.pm-item.smart { color: #7C3AED; font-weight: 600; border-top: 1px solid #F1EEFC; }
+.pm-check { margin-left: auto; color: #7C3AED; font-size: 12px; }
+.clock { font-size: 18px; font-weight: 600; color: #1E1B4B; min-width: 74px; text-align: right; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+.play-btn { width: 42px; height: 42px; border-radius: 50%; background: #7C3AED; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: transform .12s, background .15s; }
+.play-btn:hover { transform: scale(1.06); background: #6D28D9; }
+.play-btn.running { background: #DC2626; }
+.play-btn svg { width: 17px; height: 17px; }
+.pill-row { display: flex; gap: 6px; margin-top: 9px; flex-wrap: wrap; align-items: center; }
+.pill-label { font-size: 11px; color: #A8A3BD; }
+.s-pill { display: flex; align-items: center; gap: 5px; padding: 4px 11px; border-radius: 20px; font-size: 12px; cursor: pointer; border: 1px solid #E8E5F5; color: #6B6685; background: #FAF9FE; font-family: inherit; }
+.s-pill:hover { border-color: #7C3AED; color: #7C3AED; background: #F3EFFE; }
+
+/* CONTENT */
+.content { flex: 1; display: flex; flex-direction: column; overflow: hidden; padding: 12px 20px 16px; }
+
+.helper-card { background: linear-gradient(135deg, #2E1065 0%, #5B21B6 100%); border-radius: 12px; padding: 14px 18px; margin-bottom: 10px; color: white; position: relative; flex-shrink: 0; }
+.helper-close { position: absolute; top: 8px; right: 10px; background: none; border: none; color: rgba(255,255,255,.55); cursor: pointer; font-size: 15px; padding: 4px; }
+.helper-close:hover { color: white; }
+.helper-eyebrow { font-size: 10px; font-weight: 700; letter-spacing: .1em; color: #C4B5FD; text-transform: uppercase; margin-bottom: 5px; }
+.helper-title { font-size: 14.5px; font-weight: 600; margin-bottom: 3px; }
+.helper-sub { font-size: 12px; color: #D9CFFA; line-height: 1.5; max-width: 560px; }
+.helper-btn { margin-top: 10px; background: white; color: #5B21B6; border: none; border-radius: 20px; padding: 7px 16px; font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit; }
+.helper-btn:hover { transform: scale(1.04); }
+
+.running-bar { display: flex; align-items: center; gap: 10px; padding: 9px 13px; background: #F3EFFE; border-radius: 10px; border: 1px solid #D9CFFA; margin-bottom: 10px; flex-shrink: 0; }
+.running-dot { width: 8px; height: 8px; border-radius: 50%; background: #DC2626; animation: pulse 1.5s infinite; flex-shrink: 0; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+.running-desc { font-size: 13px; font-weight: 600; color: #4C1D95; }
+.running-proj { font-size: 11px; color: #7C3AED; }
+.running-time { margin-left: auto; font-size: 15px; font-weight: 600; color: #1E1B4B; font-variant-numeric: tabular-nums; }
+
+/* CAL HEADER */
+.cal-head { display: flex; align-items: center; gap: 10px; padding: 2px 0 10px; flex-shrink: 0; flex-wrap: wrap; }
+.cal-title { font-size: 13px; font-weight: 700; color: #1E1B4B; }
+.cal-range { font-size: 12px; color: #A8A3BD; }
+.smart-btn { display: inline-flex; align-items: center; gap: 5px; border: 1px solid #D9CFFA; background: #F8F6FE; color: #7C3AED; border-radius: 20px; padding: 5px 12px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; }
+.smart-btn:hover { background: #F3EFFE; }
+.team-filter { margin-left: auto; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.tf-label { font-size: 11px; color: #A8A3BD; margin-right: 2px; }
+.tf-chip { display: flex; align-items: center; gap: 6px; padding: 4px 10px 4px 5px; border-radius: 20px; font-size: 12px; cursor: pointer; border: 1px solid #E8E5F5; color: #6B6685; background: white; font-family: inherit; }
+.tf-chip .tf-av { width: 20px; height: 20px; border-radius: 50%; font-size: 8.5px; font-weight: 700; display: flex; align-items: center; justify-content: center; color: white; }
+.tf-chip.on { border-color: transparent; color: white; }
+.tf-chip.locked { cursor: default; }
+
+/* CALENDAR */
+.cal-wrap { flex: 1; overflow-y: auto; border: 1px solid #F1EEFC; border-radius: 12px; }
+.cal-grid { display: grid; grid-template-columns: 52px repeat(5, 1fr); }
+.cal-day-head { position: sticky; top: 0; background: white; z-index: 5; text-align: center; padding: 8px 4px 6px; border-bottom: 1px solid #F1EEFC; border-left: 1px solid #F8F6FE; }
+.cal-day-head.today-col { background: #FAF8FF; }
+.cdh-name { font-size: 10px; color: #A8A3BD; font-weight: 600; letter-spacing: .04em; }
+.cdh-num { font-size: 16px; font-weight: 700; color: #443F5C; margin-top: 1px; }
+.cal-day-head.today-col .cdh-num { color: #7C3AED; }
+.cdh-total { font-size: 10px; color: #A8A3BD; margin-top: 1px; min-height: 13px; }
+.cal-corner { position: sticky; top: 0; background: white; z-index: 5; border-bottom: 1px solid #F1EEFC; }
+.cal-times { position: relative; }
+.cal-time-label { position: absolute; right: 8px; font-size: 9.5px; color: #B9B4CC; transform: translateY(-50%); }
+.cal-col { position: relative; border-left: 1px solid #F8F6FE; }
+.cal-col.today-col { background: #FCFBFF; }
+.cal-hour-line { position: absolute; left: 0; right: 0; border-top: 1px solid #F5F3FC; }
+.now-line { position: absolute; left: 0; right: 0; height: 2px; background: #DC2626; z-index: 4; }
+.now-line::before { content: ''; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: #DC2626; }
+.cal-entry { position: absolute; border-radius: 6px; padding: 3px 7px; font-size: 10.5px; overflow: hidden; cursor: pointer; z-index: 3; border-left: 3px solid; }
+.cal-entry:hover { filter: brightness(.95); }
+.ce-desc { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
+.ce-meta { font-size: 9.5px; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* OVERLAY PANEL */
+.overlay { position: absolute; inset: 0; background: rgba(30,27,75,.45); display: none; justify-content: flex-end; z-index: 50; }
+.overlay.open { display: flex; }
+.panel { width: 680px; max-width: 94%; background: white; height: 100%; display: flex; flex-direction: column; box-shadow: -12px 0 40px rgba(30,27,75,.25); animation: slideIn .25s ease; }
+@keyframes slideIn { from { transform: translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+.panel-head { display: flex; align-items: center; gap: 10px; padding: 15px 20px; border-bottom: 1px solid #F1EEFC; flex-shrink: 0; }
+.panel-title { font-size: 15px; font-weight: 700; color: #1E1B4B; }
+.panel-badge { font-size: 10px; font-weight: 700; background: #F3EFFE; color: #7C3AED; padding: 3px 8px; border-radius: 10px; }
+.panel-x { margin-left: auto; background: none; border: none; font-size: 18px; color: #A8A3BD; cursor: pointer; padding: 4px 8px; }
+.panel-x:hover { color: #1E1B4B; }
+.panel-body { flex: 1; overflow-y: auto; padding: 18px 20px; }
+.setup-q { font-size: 17px; font-weight: 700; color: #1E1B4B; margin-bottom: 6px; }
+.setup-sub { font-size: 13px; color: #8B86A3; margin-bottom: 14px; line-height: 1.5; }
+.setup-input { width: 100%; border: 1.5px solid #D9CFFA; border-radius: 10px; padding: 12px 14px; font-size: 14px; font-family: inherit; color: #1E1B4B; resize: none; outline: none; min-height: 74px; }
+.setup-input:focus { border-color: #7C3AED; box-shadow: 0 0 0 3px rgba(124,58,237,.12); }
+.example-chips { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 12px; }
+.ex-chip { border: 1px solid #E8E5F5; background: #FAF9FE; color: #6B6685; border-radius: 20px; padding: 7px 13px; font-size: 12.5px; cursor: pointer; font-family: inherit; }
+.ex-chip:hover { border-color: #7C3AED; color: #7C3AED; background: #F3EFFE; }
+.gen-btn { margin-top: 16px; background: #7C3AED; color: white; border: none; border-radius: 10px; padding: 11px 22px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; }
+.gen-btn:hover { background: #6D28D9; }
+.gen-stage { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px 0; gap: 14px; }
+.spinner { width: 34px; height: 34px; border: 3px solid #F3EFFE; border-top-color: #7C3AED; border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.gen-msg { font-size: 13px; color: #6B6685; }
+
+.sec { margin-bottom: 18px; }
+.sec-label { font-size: 10px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: #A8A3BD; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+.proj-head-card { background: #F8F6FE; border: 1px solid #E8E5F5; border-radius: 12px; padding: 13px 15px; }
+.phc-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.proj-name-input { font-size: 16px; font-weight: 700; color: #1E1B4B; border: none; background: transparent; font-family: inherit; outline: none; flex: 1; min-width: 180px; border-bottom: 1.5px dashed transparent; }
+.proj-name-input:hover, .proj-name-input:focus { border-bottom-color: #C4B5FD; }
+.meta-chip { font-size: 11.5px; padding: 4px 10px; border-radius: 12px; background: white; border: 1px solid #E8E5F5; color: #6B6685; }
+.meta-chip strong { color: #1E1B4B; font-weight: 600; }
+.meta-chip.billable { background: #ECFDF5; border-color: #A7F3D0; color: #065F46; }
+.phc-dates { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.date-field { display: flex; align-items: center; gap: 7px; font-size: 12px; color: #6B6685; }
+.date-field input { border: 1px solid #E8E5F5; border-radius: 8px; padding: 5px 8px; font-size: 12px; font-family: inherit; color: #1E1B4B; background: white; }
+.date-span { font-size: 11.5px; color: #7C3AED; font-weight: 600; }
+
+.task-table { border: 1px solid #F1EEFC; border-radius: 12px; overflow: hidden; }
+.task-row { border-bottom: 1px solid #F1EEFC; }
+.task-row:last-child { border-bottom: none; }
+.task-main { display: flex; align-items: center; gap: 9px; padding: 9px 12px; cursor: pointer; }
+.task-main:hover { background: #FAF9FE; }
+.task-chev { width: 13px; height: 13px; color: #A8A3BD; transition: transform .15s; flex-shrink: 0; }
+.task-row.open .task-chev { transform: rotate(90deg); }
+.task-name { font-size: 13px; font-weight: 600; color: #1E1B4B; flex: 1; min-width: 0; }
+.assignee-sel { border: 1px solid #E8E5F5; border-radius: 8px; padding: 4px 7px; font-size: 12px; color: #443F5C; font-family: inherit; background: white; cursor: pointer; max-width: 124px; }
+.hours-input { width: 52px; border: 1px solid #E8E5F5; border-radius: 8px; padding: 4px 6px; font-size: 12px; color: #443F5C; font-family: inherit; text-align: right; }
+.hours-unit { font-size: 11px; color: #A8A3BD; }
+.task-cost { font-size: 12px; font-weight: 600; color: #443F5C; min-width: 62px; text-align: right; }
+.task-todos { display: none; padding: 3px 12px 11px 34px; }
+.task-row.open .task-todos { display: block; }
+.todo-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #6B6685; padding: 3px 0; }
+.todo-box { width: 13px; height: 13px; border: 1.5px solid #D9CFFA; border-radius: 4px; flex-shrink: 0; }
+
+.warn-card { background: #FFF7ED; border: 1px solid #FDBA74; border-radius: 12px; padding: 11px 13px; display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; }
+.warn-card.no-alt { background: #FEF2F2; border-color: #FCA5A5; }
+.warn-icon { width: 17px; height: 17px; color: #EA580C; flex-shrink: 0; margin-top: 1px; }
+.warn-card.no-alt .warn-icon { color: #DC2626; }
+.warn-text { font-size: 12.5px; color: #9A3412; line-height: 1.5; flex: 1; }
+.warn-card.no-alt .warn-text { color: #991B1B; }
+.warn-text strong { font-weight: 700; }
+.warn-btn { background: #EA580C; color: white; border: none; border-radius: 18px; padding: 6px 13px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; flex-shrink: 0; }
+.warn-btn:hover { background: #C2410C; }
+
+.cap-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.cap-avatar { width: 29px; height: 29px; border-radius: 50%; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; color: white; flex-shrink: 0; }
+.cap-info { width: 148px; flex-shrink: 0; }
+.cap-name { font-size: 12.5px; font-weight: 600; color: #1E1B4B; }
+.cap-role { font-size: 10.5px; color: #A8A3BD; }
+.cap-bar-wrap { flex: 1; height: 8px; background: #F1EEFC; border-radius: 4px; overflow: hidden; display: flex; }
+.cap-base { height: 100%; background: #C4B5FD; }
+.cap-add { height: 100%; background: #7C3AED; }
+.cap-bar-wrap.over .cap-base { background: #FCA5A5; }
+.cap-bar-wrap.over .cap-add { background: #DC2626; }
+.cap-pct { font-size: 11.5px; font-weight: 600; color: #6B6685; width: 76px; text-align: right; flex-shrink: 0; }
+.cap-pct.over { color: #DC2626; }
+
+.cost-card { background: #1E1B4B; border-radius: 12px; padding: 13px 17px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.cost-label { font-size: 10.5px; color: #8B86C9; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+.cost-value { font-size: 20px; font-weight: 700; color: white; margin-top: 2px; }
+.cost-value.small { font-size: 15px; }
+
+.alert-card { border: 1px solid #E8E5F5; border-radius: 12px; padding: 11px 13px; display: flex; align-items: center; gap: 10px; }
+.alert-check { width: 18px; height: 18px; background: #7C3AED; border-radius: 5px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.alert-check svg { width: 11px; height: 11px; color: white; }
+.alert-text { font-size: 12.5px; color: #443F5C; line-height: 1.45; }
+.alert-text strong { font-weight: 600; }
+.static-tag { font-size: 9px; font-weight: 700; background: #F1EEFC; color: #8B86A3; padding: 2px 7px; border-radius: 8px; }
+
+.road-row { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; }
+.road-num { width: 22px; height: 22px; border-radius: 50%; background: #F3EFFE; color: #7C3AED; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.road-body { flex: 1; }
+.road-top { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.road-name { font-size: 13px; font-weight: 600; color: #1E1B4B; }
+.road-dates { font-size: 11.5px; color: #7C3AED; font-weight: 600; }
+.road-dep { display: inline-block; font-size: 10.5px; color: #8B86A3; background: #FAF9FE; border: 1px solid #F1EEFC; border-radius: 10px; padding: 2px 8px; margin-top: 3px; margin-right: 4px; }
+
+.panel-foot { padding: 13px 20px; border-top: 1px solid #F1EEFC; display: flex; gap: 10px; align-items: center; flex-shrink: 0; }
+.create-btn { background: #7C3AED; color: white; border: none; border-radius: 10px; padding: 11px 24px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; }
+.create-btn:hover { background: #6D28D9; }
+.startover-btn { background: none; border: none; color: #8B86A3; font-size: 13px; cursor: pointer; font-family: inherit; }
+.startover-btn:hover { color: #1E1B4B; }
+.foot-note { margin-left: auto; font-size: 11px; color: #A8A3BD; }
+
+.toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #1E1B4B; color: white; padding: 11px 20px; border-radius: 10px; font-size: 13px; display: none; z-index: 999; white-space: nowrap; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="sidebar">
+    <div class="sidebar-logo"><div class="logo-dot">2.0</div><span class="logo-name">Toggl 2.0</span></div>
+    <div class="nav-label">Track</div>
+    <div class="nav-item active"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Timer</div>
+    <div class="nav-label">Analyze</div>
+    <div class="nav-item"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>Reports</div>
+    <div class="nav-label">Plan</div>
+    <div class="nav-item"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>Projects</div>
+    <div class="nav-item"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><polyline points="3 6 4 7 6 5"/><polyline points="3 12 4 13 6 11"/><polyline points="3 18 4 19 6 17"/></svg>Tasks</div>
+    <div class="nav-item"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4" rx="1"/><rect x="3" y="10" width="12" height="4" rx="1"/><rect x="3" y="16" width="15" height="4" rx="1"/></svg>Timeline</div>
+    <div class="proto-note">Prototype — Smart Project Setup concept for Toggl 2.0. Track time, then try the helper.</div>
+  </div>
+
+  <div class="main">
+    <div class="timer-bar">
+      <div class="timer-row">
+        <input class="desc-input" id="desc" placeholder="What are you working on?" autocomplete="off" />
+        <div class="proj-wrap">
+          <button class="chip" id="proj-chip" onclick="toggleProjMenu(event)"><span id="proj-chip-inner">No project</span> <span class="chip-caret">▼</span></button>
+          <div class="proj-menu" id="proj-menu"></div>
+        </div>
+        <span class="clock" id="clock">0:00:00</span>
+        <button class="play-btn" id="play-btn" onclick="toggleTimer()" title="Start timer">
+          <svg id="play-icon" viewBox="0 0 24 24"><polygon points="6,3 20,12 6,21" fill="white"/></svg>
+        </button>
+      </div>
+      <div class="pill-row" id="pill-row" style="display:none"></div>
+    </div>
+
+    <div class="content">
+      <div id="above-cal"></div>
+      <div class="cal-head">
+        <span class="cal-title">This week</span>
+        <span class="cal-range" id="cal-range"></span>
+        <button class="smart-btn" id="smart-head-btn" onclick="openSetup()" style="display:none">✨ Smart Setup</button>
+        <div class="team-filter" id="team-filter"></div>
+      </div>
+      <div class="cal-wrap" id="cal-wrap"></div>
+    </div>
+
+    <div class="overlay" id="overlay">
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Smart Project Setup</span>
+          <span class="panel-badge">PREVIEW</span>
+          <button class="panel-x" onclick="closeSetup()">✕</button>
+        </div>
+        <div class="panel-body" id="panel-body"></div>
+        <div class="panel-foot" id="panel-foot" style="display:none">
+          <button class="create-btn" onclick="createProject()">Create project</button>
+          <button class="startover-btn" onclick="renderSetupInput()">Start over</button>
+          <span class="foot-note">Everything stays editable after creation</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── TEAM ───────────────────────────────────────────────────────────
+const TEAM = [
+  { id:'you',   name:'You',         role:'PM',        rate:95,  base:40, color:'#7C3AED' },
+  { id:'sarah', name:'Sarah Kim',   role:'Designer',  rate:85,  base:70, color:'#DB2777' },
+  { id:'diego', name:'Diego Ramos', role:'Engineer',  rate:110, base:92, color:'#0891B2' },
+  { id:'jonas', name:'Jonas Weber', role:'Engineer',  rate:110, base:45, color:'#2563EB' },
+  { id:'lena',  name:'Lena Park',   role:'Engineer',  rate:110, base:60, color:'#D97706' },
+  { id:'maya',  name:'Maya Chen',   role:'Marketing', rate:75,  base:55, color:'#059669' },
+];
+const TM = id => TEAM.find(t => t.id === id);
+
+// teammates' tracked entries this week (day 0=Mon … 4=Fri)
+const TEAM_ENTRIES = {
+  sarah: [ {d:0,sh:9,sm:0,eh:11,em:30,desc:'Design system audit'}, {d:1,sh:13,sm:0,eh:16,em:0,desc:'Checkout flow hi-fi'}, {d:3,sh:10,sm:0,eh:12,em:0,desc:'Usability test sessions'} ],
+  diego: [ {d:0,sh:9,sm:0,eh:13,em:0,desc:'Payments service refactor'}, {d:1,sh:9,sm:30,eh:12,em:30,desc:'API rate-limit fixes'}, {d:2,sh:14,sm:0,eh:17,em:30,desc:'Code review backlog'}, {d:4,sh:9,sm:0,eh:12,em:0,desc:'Incident postmortem'} ],
+  jonas: [ {d:1,sh:10,sm:0,eh:12,em:0,desc:'CI pipeline upgrade'}, {d:3,sh:13,sm:30,eh:17,em:0,desc:'Feature flags rollout'} ],
+  lena:  [ {d:0,sh:14,sm:0,eh:17,em:0,desc:'Security patch review'}, {d:2,sh:9,sm:0,eh:11,em:30,desc:'Pen test follow-ups'}, {d:4,sh:13,sm:0,eh:15,em:30,desc:'Auth library upgrade'} ],
+  maya:  [ {d:0,sh:11,sm:0,eh:12,em:30,desc:'Newsletter draft'}, {d:2,sh:13,sm:0,eh:15,em:0,desc:'Paid ads review'}, {d:3,sh:9,sm:0,eh:10,em:30,desc:'Webinar planning'} ],
+};
+
+// ─── SCAFFOLDS ──────────────────────────────────────────────────────
+const SCAFFOLDS = {
+  fintech: {
+    match: ['app','mobile','fintech','build','software','product','platform'],
+    projectName: 'Fintech Mobile App', client: 'Fintech client', clientNote: 'detected from description', billable: true, weeks: 10,
+    tasks: [
+      { name:'Product discovery', assignee:'you', hours:24, todos:['Interview 8-10 target users','Align with finance on compliance scope','Competitive and impact assessment','Define MVP scope with engineering'] },
+      { name:'UX/UI design', assignee:'sarah', hours:56, todos:['User flows and wireframes','Design system tokens','High-fidelity screens','Usability test with 5 users'] },
+      { name:'API & backend build', assignee:'diego', hours:120, todos:['Auth and KYC integration','Transactions service','Banking partner API','Load and security testing'] },
+      { name:'Mobile frontend build', assignee:'jonas', hours:96, todos:['Onboarding flow','Payments UI','Push notifications','App store builds'] },
+      { name:'Compliance & security review', assignee:'lena', hours:32, todos:['Pen test coordination','Data-handling audit','Regulator checklist sign-off'] },
+      { name:'Beta launch & iteration', assignee:'you', hours:24, todos:['Recruit 50 beta users','Set up feedback triage ritual','Go / no-go launch review'] },
+    ],
+    roadmap: [
+      { name:'Product discovery', deps:[] },
+      { name:'UX/UI design', deps:['Product discovery'] },
+      { name:'API & backend build', deps:['Product discovery'] },
+      { name:'Mobile frontend build', deps:['UX/UI design','API & backend build'] },
+      { name:'Compliance & security review', deps:['API & backend build'] },
+      { name:'Beta launch & iteration', deps:['Mobile frontend build','Compliance & security review'] },
+    ],
+  },
+  proposal: {
+    match: ['proposal','pitch','rfp','bid','tender'],
+    projectName: 'Client Proposal', client: 'Add client name', clientNote: 'no client detected', billable: false, weeks: 2,
+    tasks: [
+      { name:'Research & requirements', assignee:'you', hours:8, todos:['Review the brief line by line','Call with client contact','Capture success criteria'] },
+      { name:'Solution outline', assignee:'you', hours:6, todos:['Draft approach and phases','Identify risks and assumptions'] },
+      { name:'Pricing & estimates', assignee:'you', hours:4, todos:['Bottom-up effort estimate','Margin and discount check'] },
+      { name:'Draft & design', assignee:'sarah', hours:10, todos:['Write full draft','Design cover and layout','Internal review pass'] },
+      { name:'Review & submit', assignee:'you', hours:3, todos:['Final proofread','Submit before deadline','Log follow-up reminder'] },
+    ],
+    roadmap: [
+      { name:'Research & requirements', deps:[] },
+      { name:'Solution outline', deps:['Research & requirements'] },
+      { name:'Pricing & estimates', deps:['Solution outline'] },
+      { name:'Draft & design', deps:['Solution outline'] },
+      { name:'Review & submit', deps:['Pricing & estimates','Draft & design'] },
+    ],
+  },
+  campaign: {
+    match: ['marketing','campaign','launch','ads','social','brand'],
+    projectName: 'Marketing Campaign', client: 'Internal', clientNote: 'mark billable if for a client', billable: false, weeks: 6,
+    tasks: [
+      { name:'Campaign strategy', assignee:'you', hours:12, todos:['Define audience and message','Set channel mix and budget split','Agree success metrics'] },
+      { name:'Creative production', assignee:'sarah', hours:32, todos:['Key visual and variants','Copy for each channel','Asset resizing and QA'] },
+      { name:'Channel setup & tracking', assignee:'maya', hours:16, todos:['Pixel and UTM setup','Audience builds','Launch checklist'] },
+      { name:'Launch & monitoring', assignee:'maya', hours:20, todos:['Staged go-live','Daily performance check','Budget pacing review'] },
+      { name:'Performance report', assignee:'you', hours:8, todos:['Pull cross-channel numbers','Insights and next-step recs'] },
+    ],
+    roadmap: [
+      { name:'Campaign strategy', deps:[] },
+      { name:'Creative production', deps:['Campaign strategy'] },
+      { name:'Channel setup & tracking', deps:['Campaign strategy'] },
+      { name:'Launch & monitoring', deps:['Creative production','Channel setup & tracking'] },
+      { name:'Performance report', deps:['Launch & monitoring'] },
+    ],
+  },
+};
+
+const GENERIC = (text) => ({
+  projectName: text.length > 42 ? text.slice(0,42) + '…' : (text.charAt(0).toUpperCase() + text.slice(1)),
+  client: 'Add client name', clientNote: 'no client detected', billable: false, weeks: 4,
+  tasks: [
+    { name:'Planning & scoping', assignee:'you', hours:8, todos:['Clarify goals and constraints','Break work into phases','Agree definition of done'] },
+    { name:'Core execution', assignee:'jonas', hours:40, todos:['First working version','Mid-point review','Iterate on feedback'] },
+    { name:'Review & QA', assignee:'lena', hours:16, todos:['Quality checklist','Fix critical issues'] },
+    { name:'Delivery & handoff', assignee:'you', hours:8, todos:['Final walkthrough','Document decisions','Handoff and close'] },
+  ],
+  roadmap: [
+    { name:'Planning & scoping', deps:[] },
+    { name:'Core execution', deps:['Planning & scoping'] },
+    { name:'Review & QA', deps:['Core execution'] },
+    { name:'Delivery & handoff', deps:['Review & QA'] },
+  ],
+});
+
+// ─── STATE ──────────────────────────────────────────────────────────
+let S = {
+  running:false, seconds:0, interval:null, desc:'',
+  entries:[], projects:[], activeProject:null,
+  helperDismissed:false, scaffold:null, openTasks:new Set(),
+  visible:new Set(['you']), projMenuOpen:false,
+};
+const PROJ_COLORS = ['#7C3AED','#0891B2','#059669','#D97706','#DB2777'];
+
+// week math
+function mondayOf(d){ const x=new Date(d); const day=(x.getDay()+6)%7; x.setDate(x.getDate()-day); x.setHours(0,0,0,0); return x; }
+const WEEK_MON = mondayOf(new Date());
+const CAL_START = 7, CAL_END = 19, HOUR_PX = 44;
+
+// ─── TIMER ──────────────────────────────────────────────────────────
+function toggleTimer(){
+  if(!S.running){
+    S.desc = document.getElementById('desc').value.trim();
+    if(!S.desc){ document.getElementById('desc').focus(); toast('Type a description to start tracking'); return; }
+    S.running = true; S.seconds = 0;
+    document.getElementById('play-btn').classList.add('running');
+    document.getElementById('play-icon').innerHTML = '<rect x="6" y="5" width="4" height="14" fill="white"/><rect x="14" y="5" width="4" height="14" fill="white"/>';
+    S.interval = setInterval(()=>{ S.seconds++; updateClock(); const rt=document.getElementById('running-time'); if(rt) rt.textContent = clockText(); },1000);
+    renderAboveCal();
+  } else {
+    S.running = false; clearInterval(S.interval);
+    document.getElementById('play-btn').classList.remove('running');
+    document.getElementById('play-icon').innerHTML = '<polygon points="6,3 20,12 6,21" fill="white"/>';
+    const mins = Math.max(1, Math.round(S.seconds/60));
+    const end = new Date(); const start = new Date(end - Math.max(S.seconds,60)*1000);
+    S.entries.unshift({ desc:S.desc, mins, start, end, project: S.activeProject?S.activeProject.name:null, color: S.activeProject?S.activeProject.color:null });
+    S.seconds = 0; document.getElementById('clock').textContent = '0:00:00';
+    document.getElementById('desc').value = ''; S.desc = '';
+    toast('Entry saved — ' + mins + 'm tracked');
+    renderAboveCal(); renderCalendar(); renderPills();
+    document.getElementById('smart-head-btn').style.display = 'inline-flex';
+  }
+}
+function updateClock(){ document.getElementById('clock').textContent = clockText(); }
+function clockText(){ const h=Math.floor(S.seconds/3600),m=Math.floor((S.seconds%3600)/60),s=S.seconds%60; return h+':'+pad(m)+':'+pad(s); }
+
+// ─── PROJECT CHIP MENU ──────────────────────────────────────────────
+function toggleProjMenu(e){ e.stopPropagation(); S.projMenuOpen = !S.projMenuOpen; renderProjMenu(); }
+function renderProjMenu(){
+  const menu = document.getElementById('proj-menu');
+  menu.classList.toggle('open', S.projMenuOpen);
+  if(!S.projMenuOpen) return;
+  let html = '';
+  html += `<div class="pm-item muted" onclick="setActiveProject(null)">No project ${!S.activeProject?'<span class="pm-check">✓</span>':''}</div>`;
+  S.projects.forEach((p,i)=>{
+    html += `<div class="pm-item" onclick="setActiveProject(${i})"><span class="chip-dot" style="background:${p.color}"></span>${esc(p.name)} ${S.activeProject===p?'<span class="pm-check">✓</span>':''}</div>`;
+  });
+  html += `<div class="pm-item smart" onclick="S.projMenuOpen=false;renderProjMenu();openSetup()">✨ New with Smart Setup</div>`;
+  menu.innerHTML = html;
+}
+function setActiveProject(i){
+  S.activeProject = i===null ? null : S.projects[i];
+  S.projMenuOpen = false; renderProjMenu(); renderProjChip();
+  toast(S.activeProject ? 'Tracking to ' + S.activeProject.name : 'Tracking without a project');
+}
+function renderProjChip(){
+  const chip = document.getElementById('proj-chip');
+  const inner = document.getElementById('proj-chip-inner');
+  if(S.activeProject){ chip.classList.add('has-proj'); inner.innerHTML = `<span class="chip-dot" style="background:${S.activeProject.color};display:inline-block;margin-right:5px;vertical-align:1px"></span>${esc(S.activeProject.name)}`; }
+  else { chip.classList.remove('has-proj'); inner.textContent = 'No project'; }
+}
+document.addEventListener('click', ()=>{ if(S.projMenuOpen){ S.projMenuOpen=false; renderProjMenu(); } });
+
+// ─── ABOVE-CALENDAR AREA ────────────────────────────────────────────
+function renderAboveCal(){
+  const el = document.getElementById('above-cal');
+  let html = '';
+  if(S.running){
+    html += `<div class="running-bar"><div class="running-dot"></div><div><div class="running-desc">${esc(S.desc)}</div><div class="running-proj">${S.activeProject?esc(S.activeProject.name):'No project — you can add one after'}</div></div><div class="running-time" id="running-time">${clockText()}</div></div>`;
+  }
+  if(S.entries.length && !S.projects.length && !S.helperDismissed && !S.running){
+    html += `<div class="helper-card">
+      <button class="helper-close" onclick="S.helperDismissed=true;renderAboveCal()">✕</button>
+      <div class="helper-eyebrow">✨ Smart Project Setup</div>
+      <div class="helper-title">Nice — first entry tracked. Want to make it count?</div>
+      <div class="helper-sub">Describe what you are building in one sentence. Toggl drafts the project for you — tasks, time estimates, dates, team capacity, and cost — so every entry you track starts feeding real insight.</div>
+      <button class="helper-btn" onclick="openSetup()">Set up my project →</button>
+    </div>`;
+  }
+  el.innerHTML = html;
+}
+
+// ─── TEAM FILTER ────────────────────────────────────────────────────
+function renderTeamFilter(){
+  const el = document.getElementById('team-filter');
+  el.innerHTML = '<span class="tf-label">Show:</span>' + TEAM.map(m=>{
+    const on = S.visible.has(m.id);
+    const locked = m.id==='you';
+    return `<button class="tf-chip ${on?'on':''} ${locked?'locked':''}" style="${on?'background:'+m.color:''}" onclick="${locked?'':`toggleMember('${m.id}')`}" title="${locked?'Always shown':'Toggle '+m.name}">
+      <span class="tf-av" style="background:${on?'rgba(255,255,255,.25)':m.color}">${m.name==='You'?'ME':m.name.split(' ').map(w=>w[0]).join('')}</span>${m.name==='You'?'Me':m.name.split(' ')[0]}
+    </button>`;
+  }).join('');
+}
+function toggleMember(id){ S.visible.has(id) ? S.visible.delete(id) : S.visible.add(id); renderTeamFilter(); renderCalendar(); }
+
+// ─── CALENDAR ───────────────────────────────────────────────────────
+function renderCalendar(){
+  const wrap = document.getElementById('cal-wrap');
+  const days = ['MON','TUE','WED','THU','FRI'];
+  const today = new Date();
+  const gridH = (CAL_END - CAL_START) * HOUR_PX;
+
+  // collect visible entries per day
+  const perDay = [[],[],[],[],[]];
+  // teammates
+  TEAM.forEach(m=>{
+    if(m.id==='you' || !S.visible.has(m.id)) return;
+    (TEAM_ENTRIES[m.id]||[]).forEach(e=> perDay[e.d].push({...e, member:m, mine:false}));
+  });
+  // mine
+  S.entries.forEach(e=>{
+    let di = Math.floor((mondayOf(e.start) - WEEK_MON)===0 ? (e.start - WEEK_MON)/(864e5) : -1);
+    if(di<0||di>6) return; if(di>4) di=4;
+    const sh=e.start.getHours(), sm=e.start.getMinutes();
+    let eh=e.end.getHours(), em=e.end.getMinutes();
+    if(eh===sh&&em===sm) em+=Math.max(1,e.mins);
+    perDay[di].push({ d:di, sh, sm, eh, em, desc:e.desc, mins:e.mins, project:e.project, color:e.color||'#7C3AED', mine:true });
+  });
+
+  const rangeEnd = new Date(WEEK_MON); rangeEnd.setDate(rangeEnd.getDate()+4);
+  document.getElementById('cal-range').textContent = fmtD(WEEK_MON) + ' – ' + fmtD(rangeEnd);
+
+  let html = '<div class="cal-grid">';
+  html += '<div class="cal-corner"></div>';
+  for(let d=0;d<5;d++){
+    const date = new Date(WEEK_MON); date.setDate(date.getDate()+d);
+    const isToday = date.toDateString()===today.toDateString();
+    const totalM = perDay[d].reduce((s,e)=> s + ((e.eh*60+e.em)-(e.sh*60+e.sm)), 0);
+    html += `<div class="cal-day-head ${isToday?'today-col':''}"><div class="cdh-name">${days[d]}</div><div class="cdh-num">${date.getDate()}</div><div class="cdh-total">${totalM?fmtMins(totalM):''}</div></div>`;
+  }
+  // time gutter
+  html += `<div class="cal-times" style="height:${gridH}px">`;
+  for(let h=CAL_START+1; h<CAL_END; h++) html += `<div class="cal-time-label" style="top:${(h-CAL_START)*HOUR_PX}px">${h>12?h-12+'pm':(h===12?'12pm':h+'am')}</div>`;
+  html += '</div>';
+  // day columns
+  for(let d=0;d<5;d++){
+    const date = new Date(WEEK_MON); date.setDate(date.getDate()+d);
+    const isToday = date.toDateString()===today.toDateString();
+    html += `<div class="cal-col ${isToday?'today-col':''}" style="height:${gridH}px">`;
+    for(let h=CAL_START+1; h<CAL_END; h++) html += `<div class="cal-hour-line" style="top:${(h-CAL_START)*HOUR_PX}px"></div>`;
+    if(isToday){
+      const nowMin = today.getHours()*60+today.getMinutes();
+      if(nowMin > CAL_START*60 && nowMin < CAL_END*60) html += `<div class="now-line" style="top:${(nowMin-CAL_START*60)/60*HOUR_PX}px"></div>`;
+    }
+    // overlap layout: greedy column assignment within overlap clusters
+    const evs = perDay[d].map(e=>({ ...e, _s:e.sh*60+e.sm, _e:e.eh*60+e.em }));
+    evs.sort((a,b)=> a._s-b._s || b._e-a._e);
+    let cluster=[], colEnds=[], clusterMaxEnd=-1;
+    const finalize = ()=> { const n=colEnds.length||1; cluster.forEach(ev=>{ ev._cols=n; }); cluster=[]; colEnds=[]; clusterMaxEnd=-1; };
+    evs.forEach(ev=>{
+      if(cluster.length && ev._s >= clusterMaxEnd) finalize();
+      let c=0; while(c<colEnds.length && colEnds[c] > ev._s) c++;
+      ev._col=c; colEnds[c]=ev._e;
+      cluster.push(ev); clusterMaxEnd=Math.max(clusterMaxEnd, ev._e);
+    });
+    finalize();
+    evs.forEach(e=>{
+      const top = Math.max(0, (e._s-CAL_START*60)/60*HOUR_PX);
+      const hgt = Math.max(24, (e._e-e._s)/60*HOUR_PX);
+      const col = e.mine ? (e.color||'#7C3AED') : e.member.color;
+      const label = e.mine ? (e.project||'No project') : e.member.name.split(' ')[0];
+      const durM = e._e-e._s;
+      const w = 100/e._cols, l = e._col*w;
+      html += `<div class="cal-entry" style="top:${top}px;height:${hgt-3}px;left:calc(${l}% + 3px);width:calc(${w}% - 6px);background:${col}1A;border-left-color:${col};color:${shade(col)}" onclick="toast('${esc(e.desc).replace(/'/g,'')} · ${fmtMins(durM)} · ${esc(label).replace(/'/g,'')}')">
+        <div class="ce-desc">${esc(e.desc)}</div>
+        ${hgt>34?`<div class="ce-meta">${esc(label)} · ${fmtMins(durM)}</div>`:''}
+      </div>`;
+    });
+    html += '</div>';
+  }
+  html += '</div>';
+  wrap.innerHTML = html;
+}
+function shade(hex){ return hex; }
+
+// ─── PILLS ──────────────────────────────────────────────────────────
+function renderPills(){
+  const row = document.getElementById('pill-row');
+  if(!S.entries.length){ row.style.display='none'; return; }
+  const seen=new Set(), uniq=[];
+  for(const e of S.entries){ if(!seen.has(e.desc)){ seen.add(e.desc); uniq.push(e); } if(uniq.length===3) break; }
+  row.style.display='flex';
+  row.innerHTML = '<span class="pill-label">Jump back in:</span>' + uniq.map(e=>
+    `<button class="s-pill" onclick="usePill('${esc(e.desc).replace(/'/g,"\\'")}')">${e.color?`<span class="chip-dot" style="background:${e.color}"></span>`:''}${esc(e.desc)}</button>`).join('');
+}
+function usePill(d){ document.getElementById('desc').value=d; document.getElementById('desc').focus(); }
+
+// ─── SMART SETUP ────────────────────────────────────────────────────
+function openSetup(){ document.getElementById('overlay').classList.add('open'); renderSetupInput(); }
+function closeSetup(){ document.getElementById('overlay').classList.remove('open'); }
+
+function renderSetupInput(){
+  document.getElementById('panel-foot').style.display='none';
+  document.getElementById('panel-body').innerHTML = `
+    <div class="setup-q">What are you working on?</div>
+    <div class="setup-sub">Describe the work in plain language. Toggl drafts the project structure — you stay in control and can edit everything.</div>
+    <textarea class="setup-input" id="setup-text" placeholder="e.g. Building a mobile app for a fintech client"></textarea>
+    <div class="example-chips">
+      <button class="ex-chip" onclick="fillExample('Building a mobile app for a fintech client')">Building a mobile app for a fintech client</button>
+      <button class="ex-chip" onclick="fillExample('Preparing a client proposal')">Preparing a client proposal</button>
+      <button class="ex-chip" onclick="fillExample('Managing a marketing campaign')">Managing a marketing campaign</button>
+    </div>
+    <button class="gen-btn" onclick="generate()">✨ Draft my project</button>`;
+  const ta=document.getElementById('setup-text'); ta.focus();
+  ta.addEventListener('keydown', e=>{ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); generate(); } });
+}
+function fillExample(t){ document.getElementById('setup-text').value=t; document.getElementById('setup-text').focus(); }
+
+function generate(){
+  const text = document.getElementById('setup-text').value.trim();
+  if(!text){ toast('Describe your work first'); return; }
+  const body = document.getElementById('panel-body');
+  const msgs = ['Reading your description…','Drafting tasks and estimates…','Scheduling the roadmap…','Checking team capacity…','Calculating cost…'];
+  body.innerHTML = `<div class="gen-stage"><div class="spinner"></div><div class="gen-msg" id="gen-msg">${msgs[0]}</div></div>`;
+  let i=0; const cyc=setInterval(()=>{ i++; if(i<msgs.length) document.getElementById('gen-msg').textContent=msgs[i]; },400);
+  setTimeout(()=>{ clearInterval(cyc); S.scaffold = buildScaffold(text); S.openTasks = new Set([0]); renderPreview(); }, 2050);
+}
+
+function buildScaffold(text){
+  const t = text.toLowerCase();
+  let base=null, best=0;
+  for(const k of Object.keys(SCAFFOLDS)){ const sc=SCAFFOLDS[k].match.filter(w=>t.includes(w)).length; if(sc>best){ best=sc; base=SCAFFOLDS[k]; } }
+  const src = base || GENERIC(text);
+  const copy = JSON.parse(JSON.stringify({ projectName:src.projectName, client:src.client, clientNote:src.clientNote, billable:src.billable, weeks:src.weeks, tasks:src.tasks, roadmap:src.roadmap }));
+  const start = new Date(); start.setHours(0,0,0,0);
+  const end = new Date(start); end.setDate(end.getDate() + copy.weeks*7);
+  copy.startDate = iso(start); copy.endDate = iso(end);
+  return copy;
+}
+
+// ─── CAPACITY MATH (horizon = project timeline) ─────────────────────
+function horizonHours(){ return Math.max(80, workdays(new Date(S.scaffold.startDate), new Date(S.scaffold.endDate)) * 8); }
+function memberLoads(){
+  const H = horizonHours(); const loads={};
+  TEAM.forEach(m=>loads[m.id]=0);
+  S.scaffold.tasks.forEach(t=>{ loads[t.assignee] += t.hours / H * 100; });
+  return loads;
+}
+function findWarnings(){
+  const H = horizonHours(); const loads = memberLoads(); const out=[];
+  for(const m of TEAM){
+    const projected = m.base + loads[m.id];
+    if(loads[m.id] > 0 && projected > 100){
+      let big=null;
+      S.scaffold.tasks.forEach((t,i)=>{ if(t.assignee===m.id && (big===null || t.hours > S.scaffold.tasks[big].hours)) big=i; });
+      const alt = TEAM.filter(x=>x.role===m.role && x.id!==m.id)
+        .map(x=>({ ...x, projected: x.base + loads[x.id] + S.scaffold.tasks[big].hours / H * 100 }))
+        .sort((a,b)=>a.projected-b.projected)
+        .find(x=>x.projected<=100) || null;
+      out.push({ member:m, projected:Math.round(projected), taskIdx:big, alt });
+    }
+  }
+  return out;
+}
+function totalCost(){ return S.scaffold.tasks.reduce((s,t)=> s + t.hours * TM(t.assignee).rate, 0); }
+function totalHours(){ return S.scaffold.tasks.reduce((s,t)=>s+t.hours,0); }
+
+// ─── ROADMAP SCHEDULING ─────────────────────────────────────────────
+function scheduleRoadmap(){
+  const sc = S.scaffold;
+  const start = new Date(sc.startDate), end = new Date(sc.endDate);
+  const avail = Math.max(5, workdays(start, end));
+  const hoursByName = {}; sc.tasks.forEach(t=>hoursByName[t.name]=t.hours);
+  // raw durations in workdays
+  const raw = sc.roadmap.map(r=>Math.max(1, Math.ceil((hoursByName[r.name]||16)/6)));
+  // topo pass with raw durations
+  const startD={}, endD={};
+  sc.roadmap.forEach((r,i)=>{
+    const s = r.deps.length ? Math.max(...r.deps.map(d=>{ const j=sc.roadmap.findIndex(x=>x.name===d); return j>=0?endD[j]:0; })) : 0;
+    startD[i]=s; endD[i]=s+raw[i];
+  });
+  const critical = Math.max(...sc.roadmap.map((_,i)=>endD[i]));
+  const scale = avail / critical;
+  // second pass with scaled durations
+  const sStart={}, sEnd={};
+  sc.roadmap.forEach((r,i)=>{
+    const dur = Math.max(1, Math.round(raw[i]*scale));
+    const s = r.deps.length ? Math.max(...r.deps.map(d=>{ const j=sc.roadmap.findIndex(x=>x.name===d); return j>=0?sEnd[j]:0; })) : 0;
+    sStart[i]=s; sEnd[i]=s+dur;
+  });
+  return sc.roadmap.map((r,i)=>({ ...r, from: addWorkdays(start, sStart[i]), to: addWorkdays(start, Math.max(sStart[i], sEnd[i]-1)) }));
+}
+function workdays(a,b){ let c=0; const d=new Date(a); while(d<=b){ const wd=d.getDay(); if(wd!==0&&wd!==6)c++; d.setDate(d.getDate()+1); } return Math.max(1,c); }
+function addWorkdays(date,n){ const d=new Date(date); let added=0; while(added<n){ d.setDate(d.getDate()+1); const wd=d.getDay(); if(wd!==0&&wd!==6) added++; } if(n===0){ while(d.getDay()===0||d.getDay()===6) d.setDate(d.getDate()+1); } return d; }
+
+// ─── PREVIEW ────────────────────────────────────────────────────────
+function renderPreview(){
+  const sc = S.scaffold;
+  const loads = memberLoads();
+  const warnings = findWarnings();
+  const involved = TEAM.filter(m=>loads[m.id]>0);
+  const sched = scheduleRoadmap();
+  const spanWeeks = Math.max(1, Math.round(workdays(new Date(sc.startDate), new Date(sc.endDate))/5));
+
+  const taskRows = sc.tasks.map((t,i)=>{
+    const m = TM(t.assignee);
+    return `<div class="task-row ${S.openTasks.has(i)?'open':''}">
+      <div class="task-main" onclick="toggleTask(${i})">
+        <svg class="task-chev" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="9 6 15 12 9 18"/></svg>
+        <span class="task-name">${esc(t.name)}</span>
+        <select class="assignee-sel" onclick="event.stopPropagation()" onchange="setAssignee(${i},this.value)">${TEAM.map(x=>`<option value="${x.id}" ${x.id===t.assignee?'selected':''}>${x.name}</option>`).join('')}</select>
+        <input class="hours-input" type="number" min="1" max="999" value="${t.hours}" onclick="event.stopPropagation()" onchange="setHours(${i},this.value)" /><span class="hours-unit">h</span>
+        <span class="task-cost">$${(t.hours*m.rate).toLocaleString()}</span>
+      </div>
+      <div class="task-todos">${t.todos.map(td=>`<div class="todo-item"><div class="todo-box"></div>${esc(td)}</div>`).join('')}</div>
+    </div>`;
+  }).join('');
+
+  const capRows = involved.map(m=>{
+    const add = loads[m.id]; const projected = Math.round(m.base+add); const over = projected>100;
+    return `<div class="cap-row">
+      <div class="cap-avatar" style="background:${m.color}">${m.name==='You'?'ME':m.name.split(' ').map(w=>w[0]).join('')}</div>
+      <div class="cap-info"><div class="cap-name">${m.name}</div><div class="cap-role">${m.role} · $${m.rate}/h</div></div>
+      <div class="cap-bar-wrap ${over?'over':''}"><div class="cap-base" style="width:${Math.min(m.base,100)}%"></div><div class="cap-add" style="width:${Math.min(add,100-(over?0:Math.min(m.base,100)))}%"></div></div>
+      <div class="cap-pct ${over?'over':''}">${projected}% ${over?'⚠':''}</div>
+    </div>`;
+  }).join('');
+
+  const warnHtml = warnings.map(w=>{
+    if(w.alt) return `<div class="warn-card">
+      <svg class="warn-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      <div class="warn-text"><strong>${w.member.name}</strong> would be at <strong>${w.projected}% capacity</strong> with "${esc(S.scaffold.tasks[w.taskIdx].name)}". <strong>${w.alt.name}</strong> (${w.alt.role}, ${w.alt.base}% utilised) has the most room.</div>
+      <button class="warn-btn" onclick="reassign(${w.taskIdx},'${w.alt.id}')">Reassign to ${w.alt.name.split(' ')[0]}</button>
+    </div>`;
+    return `<div class="warn-card no-alt">
+      <svg class="warn-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      <div class="warn-text"><strong>${w.member.name}</strong> would be at <strong>${w.projected}% capacity</strong> — and no other ${w.member.role} teammate has room. Reduce the hours, push the go-live date out, or bring in extra help.</div>
+    </div>`;
+  }).join('');
+
+  const roadHtml = sched.map((r,i)=>`<div class="road-row"><div class="road-num">${i+1}</div><div class="road-body">
+    <div class="road-top"><span class="road-name">${esc(r.name)}</span><span class="road-dates">${fmtD(r.from)} – ${fmtD(r.to)}</span></div>
+    ${r.deps.length?r.deps.map(d=>`<span class="road-dep">after: ${esc(d)}</span>`).join(''):'<span class="road-dep">can start now</span>'}
+  </div></div>`).join('');
+
+  document.getElementById('panel-body').innerHTML = `
+    <div class="sec">
+      <div class="proj-head-card">
+        <div class="phc-top">
+          <input class="proj-name-input" value="${esc(sc.projectName)}" onchange="S.scaffold.projectName=this.value" title="Click to rename" />
+          <span class="meta-chip">Client: <strong>${esc(sc.client)}</strong> <span style="color:#A8A3BD">(${sc.clientNote})</span></span>
+          <span class="meta-chip ${sc.billable?'billable':''}">${sc.billable?'✓ Billable':'Non-billable'}</span>
+        </div>
+        <div class="phc-dates">
+          <span class="date-field">Start <input type="date" id="d-start" value="${sc.startDate}" onchange="setDates()" /></span>
+          <span class="date-field">Go-live <input type="date" id="d-end" value="${sc.endDate}" onchange="setDates()" /></span>
+          <span class="date-span">~${spanWeeks} week${spanWeeks>1?'s':''}</span>
+        </div>
+      </div>
+    </div>
+    <div class="sec"><div class="sec-label">Tasks, owners & estimates — fully editable</div><div class="task-table">${taskRows}</div></div>
+    <div class="sec"><div class="sec-label">Team capacity — over this project timeline</div>${capRows}${warnHtml}</div>
+    <div class="sec"><div class="cost-card">
+      <div><div class="cost-label">Estimated cost</div><div class="cost-value">$${totalCost().toLocaleString()}</div></div>
+      <div><div class="cost-label">Total effort</div><div class="cost-value small">${totalHours()}h</div></div>
+      <div><div class="cost-label">Tasks</div><div class="cost-value small">${sc.tasks.length}</div></div>
+    </div></div>
+    <div class="sec"><div class="sec-label">Alerts <span class="static-tag">PREVIEW</span></div>
+      <div class="alert-card"><div class="alert-check"><svg fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+      <div class="alert-text"><strong>Flag overruns:</strong> notify me when logged hours on any task exceed its estimate, when a task is running behind its scheduled dates${sc.billable?', or when billable hours drift from what is logged':''}.</div></div>
+    </div>
+    <div class="sec"><div class="sec-label">Scheduled roadmap — recalculates with your dates <span class="static-tag">PREVIEW</span></div>${roadHtml}</div>`;
+
+  document.getElementById('panel-foot').style.display='flex';
+}
+
+function toggleTask(i){ S.openTasks.has(i)?S.openTasks.delete(i):S.openTasks.add(i); renderPreview(); }
+function setAssignee(i,id){ S.scaffold.tasks[i].assignee=id; renderPreview(); }
+function setHours(i,v){ S.scaffold.tasks[i].hours = Math.max(1, Math.min(999, parseInt(v)||1)); renderPreview(); }
+function reassign(i,id){ S.scaffold.tasks[i].assignee=id; toast('Reassigned — capacity and cost updated'); renderPreview(); }
+function setDates(){
+  const s = document.getElementById('d-start').value, e = document.getElementById('d-end').value;
+  if(s) S.scaffold.startDate = s;
+  if(e) S.scaffold.endDate = e;
+  if(new Date(S.scaffold.endDate) <= new Date(S.scaffold.startDate)){
+    const fix = new Date(S.scaffold.startDate); fix.setDate(fix.getDate()+7); S.scaffold.endDate = iso(fix);
+    toast('Go-live moved to keep at least a week of runway');
+  }
+  renderPreview();
+}
+
+function createProject(){
+  const sc = S.scaffold;
+  const proj = { name: sc.projectName, color: PROJ_COLORS[S.projects.length % PROJ_COLORS.length] };
+  S.projects.push(proj); S.activeProject = proj;
+  S.entries.forEach(e=>{ if(!e.project){ e.project = proj.name; e.color = proj.color; } });
+  renderProjChip(); closeSetup();
+  toast(`Project created — ${sc.tasks.length} tasks · ${totalHours()}h · $${totalCost().toLocaleString()} estimated`);
+  renderAboveCal(); renderCalendar(); renderPills();
+  document.getElementById('smart-head-btn').style.display='inline-flex';
+}
+
+// ─── UTILS ──────────────────────────────────────────────────────────
+function pad(n){ return n<10?'0'+n:n; }
+function iso(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function fmtD(d){ return d.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]; }
+function fmtMins(m){ return m>=60 ? Math.floor(m/60)+'h'+(m%60?' '+(m%60)+'m':'') : m+'m'; }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+let toastT;
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.style.display='block'; clearTimeout(toastT); toastT=setTimeout(()=>t.style.display='none',2800); }
+
+document.getElementById('desc').addEventListener('keydown', e=>{ if(e.key==='Enter') toggleTimer(); });
+renderTeamFilter(); renderCalendar(); renderAboveCal(); renderProjChip();
+</script>
+</body>
+</html>

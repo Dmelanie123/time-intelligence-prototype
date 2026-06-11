@@ -4,14 +4,13 @@ A working frontend prototype reimagining how new users go from their first
 tracked time entry to a fully structured, capacity-aware project — without
 the manual setup chain (task → project → client → template) that exists today.
 
-## How to run
+## How to view the prototype
 
-No build, no server, no dependencies.
+The prototype is hosted via GitHub Pages and can be accessed directly in any modern browser:
 
-1. Unzip
-2. Open `index.html` in any modern browser (Chrome, Edge, Firefox, Safari)
+Live Prototype: https://dmelanie123.github.io/time-intelligence-prototype/
 
-That's it — everything is a single self-contained HTML file (vanilla JS + CSS).
+Alternatively, the source code can be viewed in the GitHub repository and run locally by opening index.html in any modern browser (Chrome, Edge, Firefox, or Safari). No build process, server, or dependencies are required.
 
 ## Suggested walkthrough (~3 minutes)
 
@@ -32,8 +31,8 @@ That's it — everything is a single self-contained HTML file (vanilla JS + CSS)
 
 4. **Things to try in the preview:**
    - Edit any task's hours → cost and capacity recalculate live
-   - Note Diego flagged over capacity → one click reassigns to Jonas
-   - Try "Managing a marketing campaign", set Maya's hours very high →
+   - Note Diego flagged over capacity → one click reassigns to Lena
+   - Try "Managing a marketing campaign", assign all tasks to Maya and set Maya's hours very high →
      no other Marketing teammate exists, so you get advice instead of a
      reassign button (reduce hours / push the date / add help)
    - Extend the go-live date → the overload clears, because capacity is
@@ -58,8 +57,7 @@ That's it — everything is a single self-contained HTML file (vanilla JS + CSS)
   timeline at 8h/day per person, added to a static base utilisation.
 - Teammate calendar entries are sample data to demonstrate the team view.
 
-## Why this area (one-paragraph version)
-
+## Why this area 
 Tracking time in Toggl is already easy. Making tracked time *valuable* is
 the hard part — and today the user has to supply all the intelligence
 manually (tasks, projects, clients, estimates, templates). The machinery
